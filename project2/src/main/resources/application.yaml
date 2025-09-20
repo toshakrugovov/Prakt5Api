@@ -1,0 +1,35 @@
+spring:
+  config:
+    name: project2
+  datasource:
+      url: jdbc:postgresql://localhost:5432/testdb
+      username: postgres
+      password: 1
+      driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database: postgresql
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+server:
+  port: 8888
+
+# JWT Configuration
+jwt:
+  secret: myVerySecureSecretKeyThatIsAtLeast32CharactersLongForJWT256BitSecurity
+  expiration: 86400000
+
+# Swagger Configuration
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+
+
+

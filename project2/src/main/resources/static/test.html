@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REST API Test - Оценка 5</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 3px; white-space: pre-wrap; }
+        input, textarea { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 3px; }
+        .token { word-break: break-all; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 REST API Test - Оценка 5</h1>
+        <p>Тестирование JWT аутентификации, асинхронных операций и CRUD для студентов</p>
+
+        <!-- Аутентификация -->
+        <div class="section">
+            <h3>🔐 Аутентификация</h3>
+            <input type="text" id="username" placeholder="Username" value="admin">
+            <input type="password" id="password" placeholder="Password" value="admin123">
+            <button onclick="login()">Войти</button>
+            <button onclick="register()">Регистрация</button>
+            <button onclick="logout()">Выход</button>
+            <div id="authResult" class="result"></div>
+        </div>
+
+        <!-- Студенты -->
+        <div class="section">
+            <h3>👨‍🎓 Управление студентами</h3>
+            <button onclick="getAllStudents()">Получить всех студентов</button>
+            <button onclick="getAllStudentsAsync()">Получить всех студентов (асинхронно)</button>
+            <button onclick="getStudentById()">Получить студента по ID</button>
+            <button onclick="getStudentByIdAsync()">Получить студента по ID (асинхронно)</button>
+            
+            <h4>Создать студента:</h4>
+            <input type="text" id="studentName" placeholder="Имя студента" value="Иван Петров">
+            <input type="email" id="studentEmail" placeholder="Email" value="ivan@example.com">
+            <button onclick="createStudent()">Создать студента</button>
+            <button onclick="createStudentAsync()">Создать студента (асинхронно)</button>
+            
+            <h4>Обновить студента:</h4>
+            <input type="number" id="updateId" placeholder="ID студента">
+            <input type="text" id="updateName" placeholder="Новое имя">
+            <input type="email" id="updateEmail" placeholder="Новый email">
+            <button onclick="updateStudent()">Обновить студента</button>
+            
+            <h4>Удалить студента:</h4>
+            <input type="number" id="deleteId" placeholder="ID студента">
+            <button onclick="deleteStudent()">Удалить студента</button>
+            
+            <div id="studentResult" class="result"></div>
+        </div>
+
+        <!-- Статус API -->
+        <div class="section">
+            <h3>📊 Статус API</h3>
+            <button onclick="getStatus()">Проверить статус</button>
+            <div id="statusResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = localStorage.getItem('authToken');
+        
+        function getHeaders() {
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            if (authToken) {
+                headers['Authorization'] = `Bearer ${authToken}`;
+            }
+            return headers;
+        }
+        
+        function displayResult(elementId, data) {
+            document.getElementById(elementId).textContent = JSON.stringify(data, null, 2);
+        }
+        
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    authToken = data.token;
+                    localStorage.setItem('authToken', authToken);
+                    displayResult('authResult', { success: true, ...data });
+                } else {
+                    displayResult('authResult', { error: data });
+                }
+            } catch (error) {
+                displayResult('authResult', { error: error.message });
+            }
+        }
+        
+        async function register() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ 
+                        username, 
+                        password, 
+                        email: username + '@example.com',
+                        role: 'USER'
+                    })
+                });
+                
+                const data = await response.json();
+                displayResult('authResult', { success: true, user: data });
+            } catch (error) {
+                displayResult('authResult', { error: error.message });
+            }
+        }
+        
+        async function logout() {
+            try {
+                const response = await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: getHeaders()
+                });
+                
+                const data = await response.json();
+                authToken = null;
+                localStorage.removeItem('authToken');
+                displayResult('authResult', { success: true, ...data });
+            } catch (error) {
+                displayResult('authResult', { error: error.message });
+            }
+        }
+        
+        async function getAllStudents() {
+            try {
+                const response = await fetch('/api/student', {
+                    headers: getHeaders()
+                });
+                
+                const data = await response.json();
+                displayResult('studentResult', { students: data });
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function getAllStudentsAsync() {
+            try {
+                const response = await fetch('/api/student/async', {
+                    headers: getHeaders()
+                });
+                
+                const data = await response.json();
+                displayResult('studentResult', { students_async: data });
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function getStudentById() {
+            const id = prompt('Введите ID студента:');
+            if (!id) return;
+            
+            try {
+                const response = await fetch(`/api/student/${id}`, {
+                    headers: getHeaders()
+                });
+                
+                const data = await response.json();
+                displayResult('studentResult', { student: data });
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function getStudentByIdAsync() {
+            const id = prompt('Введите ID студента:');
+            if (!id) return;
+            
+            try {
+                const response = await fetch(`/api/student/${id}/async`, {
+                    headers: getHeaders()
+                });
+                
+                const data = await response.json();
+                displayResult('studentResult', { student_async: data });
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function createStudent() {
+            const name = document.getElementById('studentName').value;
+            const email = document.getElementById('studentEmail').value;
+            
+            try {
+                const response = await fetch('/api/student', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ name, email })
+                });
+                
+                const data = await response.json();
+                displayResult('studentResult', { created: data });
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function createStudentAsync() {
+            const name = document.getElementById('studentName').value;
+            const email = document.getElementById('studentEmail').value;
+            
+            try {
+                const response = await fetch('/api/student/async', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ name, email })
+                });
+                
+                const data = await response.json();
+                displayResult('studentResult', { created_async: data });
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function updateStudent() {
+            const id = document.getElementById('updateId').value;
+            const name = document.getElementById('updateName').value;
+            const email = document.getElementById('updateEmail').value;
+            
+            try {
+                const response = await fetch(`/api/student/${id}`, {
+                    method: 'PUT',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ name, email })
+                });
+                
+                const data = await response.json();
+                displayResult('studentResult', { updated: data });
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function deleteStudent() {
+            const id = document.getElementById('deleteId').value;
+            
+            try {
+                const response = await fetch(`/api/student/${id}`, {
+                    method: 'DELETE',
+                    headers: getHeaders()
+                });
+                
+                if (response.ok) {
+                    displayResult('studentResult', { deleted: `Студент с ID ${id} удален` });
+                } else {
+                    const data = await response.json();
+                    displayResult('studentResult', { error: data });
+                }
+            } catch (error) {
+                displayResult('studentResult', { error: error.message });
+            }
+        }
+        
+        async function getStatus() {
+            try {
+                const response = await fetch('/api/auth/status', {
+                    headers: getHeaders()
+                });
+                
+                const data = await response.json();
+                displayResult('statusResult', { status: data });
+            } catch (error) {
+                displayResult('statusResult', { error: error.message });
+            }
+        }
+        
+        // Проверяем токен при загрузке
+        if (authToken) {
+            document.getElementById('authResult').textContent = 'Токен найден: ' + authToken.substring(0, 50) + '...';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database: h2
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+
+server:
+  port: 8888
+
+# JWT Configuration
+jwt:
+  secret: myVerySecureSecretKeyThatIsAtLeast32CharactersLongForJWT256BitSecurity
+  expiration: 86400000
+
+# Swagger Configuration
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
